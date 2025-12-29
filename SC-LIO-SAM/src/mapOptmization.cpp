@@ -20,6 +20,8 @@
 
 #include "Scancontext.h"
 
+#include <iomanip>   // 记得加这个头文件
+
 
 using namespace gtsam;
 
@@ -27,6 +29,7 @@ using symbol_shorthand::X; // Pose3 (x,y,z,r,p,y)
 using symbol_shorthand::V; // Vel   (xdot,ydot,zdot)
 using symbol_shorthand::B; // Bias  (ax,ay,az,gx,gy,gz)
 using symbol_shorthand::G; // GPS pose
+
 
 
 void saveOptimizedVerticesKITTIformat(gtsam::Values _estimates, std::string _filename)
@@ -83,6 +86,42 @@ enum class SCInputType {
     SINGLE_SCAN_FEAT, 
     MULTI_SCAN_FEAT 
 }; 
+
+
+void saveOptimizedVerticesTUMformat(const gtsam::Values& estimates,
+                                    const pcl::PointCloud<PointTypePose>::Ptr& keyPoses6D,
+                                    const std::string& filename)
+{
+    std::fstream stream(filename.c_str(), std::fstream::out);
+    if (!stream.is_open()) {
+        std::cerr << "[saveOptimizedVerticesTUMformat] Cannot open: " << filename << std::endl;
+        return;
+    }
+
+    // TUM 一般 timestamp 用高精度
+    stream.setf(std::ios::fixed);
+    stream << std::setprecision(9);
+
+    const size_t N = keyPoses6D ? keyPoses6D->size() : 0;
+    for (size_t i = 0; i < N; ++i)
+    {
+        if (!estimates.exists(i)) continue;
+
+        const gtsam::Pose3 pose = estimates.at<gtsam::Pose3>(i);
+        const gtsam::Point3 t = pose.translation();
+        const gtsam::Rot3 R = pose.rotation();
+        const auto q = R.toQuaternion(); // x,y,z,w
+
+        const double ts = keyPoses6D->points[i].time; // ROS time (sec)
+
+        stream << ts << " "
+               << t.x() << " " << t.y() << " " << t.z() << " "
+               << q.x() << " " << q.y() << " " << q.z() << " " << q.w()
+               << "\n";
+    }
+
+    stream.close();
+}
 
 class mapOptimization : public ParamServer
 {
@@ -1995,6 +2034,22 @@ public:
             pubPath.publish(globalPath);
         }
     }
+
+        void saveTUMTrajectory(const std::string& filename)
+    {
+        std::lock_guard<std::mutex> lock(mtx);
+
+        if (!isam) {
+            std::cerr << "[TUM] isam is null\n";
+            return;
+        }
+
+        // 确保拿到最后一次估计
+        isamCurrentEstimate = isam->calculateEstimate();
+
+        saveOptimizedVerticesTUMformat(isamCurrentEstimate, cloudKeyPoses6D, filename);
+        std::cout << "[TUM] Saved: " << filename << std::endl;
+    }
 };
 
 
@@ -2013,6 +2068,11 @@ int main(int argc, char** argv)
 
     loopthread.join();
     visualizeMapThread.join();
+
+    // === 程序退出前保存 TUM ===
+    // 你可以按自己工程的目录拼路径，比如 savePCDDirectory
+    const std::string tum_file = "/home/wqf/SC-LIO-SAM/result/trajectory_tum.txt";
+    MO.saveTUMTrajectory(tum_file);
 
     return 0;
 }
