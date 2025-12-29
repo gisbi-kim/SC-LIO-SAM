@@ -159,7 +159,11 @@ public:
                 if (sp >= ep)
                     continue;
 
-                std::sort(cloudSmoothness.begin()+sp, cloudSmoothness.begin()+ep, by_value());
+                // std::sort(cloudSmoothness.begin()+sp, cloudSmoothness.begin()+ep, by_value());
+                std::sort(cloudSmoothness.begin() + sp,
+                cloudSmoothness.begin() + ep + 1,
+                by_value());
+
 
                 int largestPickedNum = 0;
                 for (int k = ep; k >= sp; k--)
