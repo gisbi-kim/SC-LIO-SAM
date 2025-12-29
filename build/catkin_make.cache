@@ -1,0 +1,2 @@
+SC-LIO-SAM
+-DCATKIN_DEVEL_PREFIX=/home/wqf/DEMO-LIO-SAM/devel -DCMAKE_INSTALL_PREFIX=/home/wqf/DEMO-LIO-SAM/install -G Unix Makefiles

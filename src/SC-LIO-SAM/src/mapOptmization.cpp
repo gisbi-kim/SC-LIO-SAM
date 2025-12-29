@@ -2071,7 +2071,7 @@ int main(int argc, char** argv)
 
     // === 程序退出前保存 TUM ===
     // 你可以按自己工程的目录拼路径，比如 savePCDDirectory
-    const std::string tum_file = "/home/wqf/SC-LIO-SAM/result/trajectory_tum.txt";
+    const std::string tum_file = "/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/result/trajectory_tum.txt";
     MO.saveTUMTrajectory(tum_file);
 
     return 0;
