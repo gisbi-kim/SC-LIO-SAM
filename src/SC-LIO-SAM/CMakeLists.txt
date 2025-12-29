@@ -82,7 +82,7 @@ target_link_libraries(${PROJECT_NAME}_imageProjection ${catkin_LIBRARIES} ${PCL_
 # Feature Association
 add_executable(${PROJECT_NAME}_featureExtraction
   src/featureExtraction.cpp
-  src/dynamic_filter.cpp
+  src/voxel_vote_dynamic_filter.cpp
 )
 add_dependencies(${PROJECT_NAME}_featureExtraction ${catkin_EXPORTED_TARGETS} ${PROJECT_NAME}_generate_messages_cpp)
 target_link_libraries(${PROJECT_NAME}_featureExtraction ${catkin_LIBRARIES} ${PCL_LIBRARIES} ${OpenCV_LIBRARIES})

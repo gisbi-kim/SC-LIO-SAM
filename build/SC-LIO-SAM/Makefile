@@ -1274,33 +1274,6 @@ src/Scancontext.cpp.s:
 	cd /home/wqf/DEMO-LIO-SAM/build && $(MAKE) -f SC-LIO-SAM/CMakeFiles/lio_sam_mapOptmization.dir/build.make SC-LIO-SAM/CMakeFiles/lio_sam_mapOptmization.dir/src/Scancontext.cpp.s
 .PHONY : src/Scancontext.cpp.s
 
-src/dynamic_filter.o: src/dynamic_filter.cpp.o
-
-.PHONY : src/dynamic_filter.o
-
-# target to build an object file
-src/dynamic_filter.cpp.o:
-	cd /home/wqf/DEMO-LIO-SAM/build && $(MAKE) -f SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/build.make SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.o
-.PHONY : src/dynamic_filter.cpp.o
-
-src/dynamic_filter.i: src/dynamic_filter.cpp.i
-
-.PHONY : src/dynamic_filter.i
-
-# target to preprocess a source file
-src/dynamic_filter.cpp.i:
-	cd /home/wqf/DEMO-LIO-SAM/build && $(MAKE) -f SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/build.make SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.i
-.PHONY : src/dynamic_filter.cpp.i
-
-src/dynamic_filter.s: src/dynamic_filter.cpp.s
-
-.PHONY : src/dynamic_filter.s
-
-# target to generate assembly for a file
-src/dynamic_filter.cpp.s:
-	cd /home/wqf/DEMO-LIO-SAM/build && $(MAKE) -f SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/build.make SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.s
-.PHONY : src/dynamic_filter.cpp.s
-
 src/featureExtraction.o: src/featureExtraction.cpp.o
 
 .PHONY : src/featureExtraction.o
@@ -1409,6 +1382,33 @@ src/mapOptmization.cpp.s:
 	cd /home/wqf/DEMO-LIO-SAM/build && $(MAKE) -f SC-LIO-SAM/CMakeFiles/lio_sam_mapOptmization.dir/build.make SC-LIO-SAM/CMakeFiles/lio_sam_mapOptmization.dir/src/mapOptmization.cpp.s
 .PHONY : src/mapOptmization.cpp.s
 
+src/voxel_vote_dynamic_filter.o: src/voxel_vote_dynamic_filter.cpp.o
+
+.PHONY : src/voxel_vote_dynamic_filter.o
+
+# target to build an object file
+src/voxel_vote_dynamic_filter.cpp.o:
+	cd /home/wqf/DEMO-LIO-SAM/build && $(MAKE) -f SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/build.make SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.o
+.PHONY : src/voxel_vote_dynamic_filter.cpp.o
+
+src/voxel_vote_dynamic_filter.i: src/voxel_vote_dynamic_filter.cpp.i
+
+.PHONY : src/voxel_vote_dynamic_filter.i
+
+# target to preprocess a source file
+src/voxel_vote_dynamic_filter.cpp.i:
+	cd /home/wqf/DEMO-LIO-SAM/build && $(MAKE) -f SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/build.make SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.i
+.PHONY : src/voxel_vote_dynamic_filter.cpp.i
+
+src/voxel_vote_dynamic_filter.s: src/voxel_vote_dynamic_filter.cpp.s
+
+.PHONY : src/voxel_vote_dynamic_filter.s
+
+# target to generate assembly for a file
+src/voxel_vote_dynamic_filter.cpp.s:
+	cd /home/wqf/DEMO-LIO-SAM/build && $(MAKE) -f SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/build.make SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.s
+.PHONY : src/voxel_vote_dynamic_filter.cpp.s
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -1497,9 +1497,6 @@ help:
 	@echo "... src/Scancontext.o"
 	@echo "... src/Scancontext.i"
 	@echo "... src/Scancontext.s"
-	@echo "... src/dynamic_filter.o"
-	@echo "... src/dynamic_filter.i"
-	@echo "... src/dynamic_filter.s"
 	@echo "... src/featureExtraction.o"
 	@echo "... src/featureExtraction.i"
 	@echo "... src/featureExtraction.s"
@@ -1512,6 +1509,9 @@ help:
 	@echo "... src/mapOptmization.o"
 	@echo "... src/mapOptmization.i"
 	@echo "... src/mapOptmization.s"
+	@echo "... src/voxel_vote_dynamic_filter.o"
+	@echo "... src/voxel_vote_dynamic_filter.i"
+	@echo "... src/voxel_vote_dynamic_filter.s"
 .PHONY : help
 
 

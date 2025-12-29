@@ -7,7 +7,4 @@
 # new environment variables
 
 # modified environment variables
-export CMAKE_PREFIX_PATH="/home/wqf/DEMO-LIO-SAM/devel:$CMAKE_PREFIX_PATH"
 export PWD='/home/wqf/DEMO-LIO-SAM/build'
-export ROSLISP_PACKAGE_DIRECTORIES='/home/wqf/DEMO-LIO-SAM/devel/share/common-lisp'
-export ROS_PACKAGE_PATH="/home/wqf/DEMO-LIO-SAM/src:$ROS_PACKAGE_PATH"

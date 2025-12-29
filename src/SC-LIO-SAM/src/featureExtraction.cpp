@@ -1,7 +1,8 @@
 #include "utility.h"
 #include "lio_sam/cloud_info.h"
 
-#include "dynamic_filter.h"
+#include "voxel_vote_dynamic_filter.h"
+
 
 struct smoothness_t{ 
     float value;
@@ -39,7 +40,9 @@ public:
     int *cloudNeighborPicked;
     int *cloudLabel;
 
-    sc_lio_sam_ext::ScanDynamicFilter dynamicFilter;
+    sc_lio_sam_ext::VoxelVoteDynamicFilter voteDyn;
+
+
 
     FeatureExtraction()
     {
@@ -50,13 +53,24 @@ public:
         pubSurfacePoints = nh.advertise<sensor_msgs::PointCloud2>("lio_sam/feature/cloud_surface", 1);
         
         // Optional: dynamic object filtering (scan-to-scan time consistency)
-        sc_lio_sam_ext::DynamicFilterParams dynP;
-        nh.param<bool>("lio_sam/dynamic_filter/enable", dynP.enable, false);
-        nh.param<float>("lio_sam/dynamic_filter/voxel_leaf", dynP.voxel_leaf, 0.30f);
-        nh.param<float>("lio_sam/dynamic_filter/abs_dist_th", dynP.abs_dist_th, 0.50f);
-        nh.param<float>("lio_sam/dynamic_filter/rel_dist_th", dynP.rel_dist_th, 0.05f);
-        nh.param<int>("lio_sam/dynamic_filter/k_nn", dynP.k_nn, 1);
-        dynamicFilter.setParams(dynP);
+        sc_lio_sam_ext::VoxelVoteParams vp;
+        nh.param<bool> ("lio_sam/dynamic_filter/enable", vp.enable, false);
+        nh.param<int>  ("lio_sam/dynamic_filter/history_scans", vp.history_scans, 40);
+        nh.param<int>  ("lio_sam/dynamic_filter/warmup_scans", vp.warmup_scans, 10);
+        nh.param<float>("lio_sam/dynamic_filter/voxel_size", vp.voxel_size, 1.0f);
+        nh.param<int>  ("lio_sam/dynamic_filter/min_votes", vp.min_votes, 3);
+        nh.param<float>("lio_sam/dynamic_filter/max_range", vp.max_range, 0.0f);
+        nh.param<float>("lio_sam/dynamic_filter/max_remove_ratio", vp.max_remove_ratio, 0.10f);
+
+        voteDyn.setParams(vp);
+
+        ROS_WARN_STREAM("[DynamicFilterVote] enable=" << vp.enable
+        << " H=" << vp.history_scans
+        << " warmup=" << vp.warmup_scans
+        << " voxel=" << vp.voxel_size
+        << " min_votes=" << vp.min_votes
+        << " max_range=" << vp.max_range
+        << " max_remove_ratio=" << vp.max_remove_ratio);
 
         initializationValue();
     }
@@ -88,13 +102,18 @@ public:
 
         // --- Dynamic filter (optional) ---
         Eigen::Affine3f T_w_cur = Eigen::Affine3f::Identity();
-        if (cloudInfo.odomAvailable)
-        {
-            T_w_cur = pcl::getTransformation(
-                cloudInfo.initialGuessX, cloudInfo.initialGuessY, cloudInfo.initialGuessZ,
-                cloudInfo.initialGuessRoll, cloudInfo.initialGuessPitch, cloudInfo.initialGuessYaw);
+        if (cloudInfo.odomAvailable) {
+        T_w_cur = pcl::getTransformation(
+            cloudInfo.initialGuessX, cloudInfo.initialGuessY, cloudInfo.initialGuessZ,
+            cloudInfo.initialGuessRoll, cloudInfo.initialGuessPitch, cloudInfo.initialGuessYaw);
         }
-        dynamicFilter.filterAndUpdate(extractedCloud, T_w_cur, cloudNeighborPicked, cloudInfo.pointRange);
+
+        int removed = voteDyn.filterAndUpdate(extractedCloud, T_w_cur, cloudNeighborPicked, cloudInfo.pointRange);
+
+        ROS_INFO_STREAM_THROTTLE(1.0,
+        "[DynamicFilterVote] removed=" << removed << " / " << extractedCloud->size()
+        << " (" << (extractedCloud->empty()?0.0:100.0*double(removed)/double(extractedCloud->size())) << "%)");
+
 
         extractFeatures();
 

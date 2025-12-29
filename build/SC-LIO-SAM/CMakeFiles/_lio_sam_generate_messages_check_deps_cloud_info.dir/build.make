@@ -54,7 +54,7 @@ CMAKE_BINARY_DIR = /home/wqf/DEMO-LIO-SAM/build
 include SC-LIO-SAM/CMakeFiles/_lio_sam_generate_messages_check_deps_cloud_info.dir/progress.make
 
 SC-LIO-SAM/CMakeFiles/_lio_sam_generate_messages_check_deps_cloud_info:
-	cd /home/wqf/DEMO-LIO-SAM/build/SC-LIO-SAM && ../catkin_generated/env_cached.sh /usr/bin/python3 /opt/ros/noetic/share/genmsg/cmake/../../../lib/genmsg/genmsg_check_deps.py lio_sam /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/msg/cloud_info.msg sensor_msgs/PointCloud2:sensor_msgs/PointField:std_msgs/Header
+	cd /home/wqf/DEMO-LIO-SAM/build/SC-LIO-SAM && ../catkin_generated/env_cached.sh /usr/bin/python3 /opt/ros/noetic/share/genmsg/cmake/../../../lib/genmsg/genmsg_check_deps.py lio_sam /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/msg/cloud_info.msg sensor_msgs/PointCloud2:std_msgs/Header:sensor_msgs/PointField
 
 _lio_sam_generate_messages_check_deps_cloud_info: SC-LIO-SAM/CMakeFiles/_lio_sam_generate_messages_check_deps_cloud_info
 _lio_sam_generate_messages_check_deps_cloud_info: SC-LIO-SAM/CMakeFiles/_lio_sam_generate_messages_check_deps_cloud_info.dir/build.make

@@ -59,13 +59,17 @@ lio_sam:
   surfThreshold: 0.1
 
   # Dynamic object filtering (scan-to-scan time consistency)
-  # Threshold is max(abs_dist_th, rel_dist_th * range).
   dynamic_filter:
-    enable: false
-    voxel_leaf: 0.30
-    abs_dist_th: 0.50
-    rel_dist_th: 0.05
-    k_nn: 1
+    enable: true
+    history_scans: 40        # 80太长会把“慢速动态”也当稳定，删不掉；先降一点
+    warmup_scans: 10         # 20太慢起效，先让它更早介入
+    voxel_size: 0.30         # 0.6还是偏粗，动态在车/人边界会被平均掉；0.3~0.4更容易分开
+    min_votes: 3             # 6会导致很多 voxel“达不到稳定票数” -> 取决于实现，容易删少/或删太猛；先回到3~4
+    max_range: 60.0          # 40限制太严，Mulran很多动态/遮挡在40m外也会影响SC/ICP
+    max_remove_ratio: 0.45   # 允许删更多，但靠“保护机制”防止删爆
+
+
+
   edgeFeatureMinValidNum: 10
   surfFeatureMinValidNum: 100
 

@@ -70,29 +70,29 @@ SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/featureExtraction.cpp.s:
 	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/lio_sam_featureExtraction.dir/src/featureExtraction.cpp.s"
 	cd /home/wqf/DEMO-LIO-SAM/build/SC-LIO-SAM && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/featureExtraction.cpp -o CMakeFiles/lio_sam_featureExtraction.dir/src/featureExtraction.cpp.s
 
-SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.o: SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/flags.make
-SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.o: /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/dynamic_filter.cpp
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wqf/DEMO-LIO-SAM/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.o"
-	cd /home/wqf/DEMO-LIO-SAM/build/SC-LIO-SAM && /usr/bin/c++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.o -c /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/dynamic_filter.cpp
+SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.o: SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/flags.make
+SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.o: /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.cpp
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green --progress-dir=/home/wqf/DEMO-LIO-SAM/build/CMakeFiles --progress-num=$(CMAKE_PROGRESS_2) "Building CXX object SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.o"
+	cd /home/wqf/DEMO-LIO-SAM/build/SC-LIO-SAM && /usr/bin/c++  $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -o CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.o -c /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.cpp
 
-SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.i: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.i"
-	cd /home/wqf/DEMO-LIO-SAM/build/SC-LIO-SAM && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/dynamic_filter.cpp > CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.i
+SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.i: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Preprocessing CXX source to CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.i"
+	cd /home/wqf/DEMO-LIO-SAM/build/SC-LIO-SAM && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -E /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.cpp > CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.i
 
-SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.s: cmake_force
-	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.s"
-	cd /home/wqf/DEMO-LIO-SAM/build/SC-LIO-SAM && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/dynamic_filter.cpp -o CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.s
+SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.s: cmake_force
+	@$(CMAKE_COMMAND) -E cmake_echo_color --switch=$(COLOR) --green "Compiling CXX source to assembly CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.s"
+	cd /home/wqf/DEMO-LIO-SAM/build/SC-LIO-SAM && /usr/bin/c++ $(CXX_DEFINES) $(CXX_INCLUDES) $(CXX_FLAGS) -S /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.cpp -o CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.s
 
 # Object files for target lio_sam_featureExtraction
 lio_sam_featureExtraction_OBJECTS = \
 "CMakeFiles/lio_sam_featureExtraction.dir/src/featureExtraction.cpp.o" \
-"CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.o"
+"CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.o"
 
 # External object files for target lio_sam_featureExtraction
 lio_sam_featureExtraction_EXTERNAL_OBJECTS =
 
 /home/wqf/DEMO-LIO-SAM/devel/lib/lio_sam/lio_sam_featureExtraction: SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/featureExtraction.cpp.o
-/home/wqf/DEMO-LIO-SAM/devel/lib/lio_sam/lio_sam_featureExtraction: SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/dynamic_filter.cpp.o
+/home/wqf/DEMO-LIO-SAM/devel/lib/lio_sam/lio_sam_featureExtraction: SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/src/voxel_vote_dynamic_filter.cpp.o
 /home/wqf/DEMO-LIO-SAM/devel/lib/lio_sam/lio_sam_featureExtraction: SC-LIO-SAM/CMakeFiles/lio_sam_featureExtraction.dir/build.make
 /home/wqf/DEMO-LIO-SAM/devel/lib/lio_sam/lio_sam_featureExtraction: /opt/ros/noetic/lib/libtf.so
 /home/wqf/DEMO-LIO-SAM/devel/lib/lio_sam/lio_sam_featureExtraction: /opt/ros/noetic/lib/libtf2_ros.so

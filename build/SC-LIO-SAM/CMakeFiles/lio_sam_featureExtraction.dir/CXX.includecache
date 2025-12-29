@@ -30,20 +30,6 @@ sensor_msgs/PointCloud2.h
 sensor_msgs/PointCloud2.h
 -
 
-/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/include/dynamic_filter.h
-vector
--
-Eigen/Dense
--
-pcl/point_types.h
--
-pcl/point_cloud.h
--
-pcl/kdtree/kdtree_flann.h
--
-pcl/filters/voxel_grid.h
--
-
 /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/include/utility.h
 ros/ros.h
 -
@@ -140,12 +126,22 @@ mutex
 sstream
 -
 
-/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/dynamic_filter.cpp
-dynamic_filter.h
-/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/dynamic_filter.h
-algorithm
+/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/include/voxel_vote_dynamic_filter.h
+deque
 -
-cmath
+unordered_map
+-
+unordered_set
+-
+vector
+-
+Eigen/Dense
+-
+pcl/point_types.h
+-
+pcl/point_cloud.h
+-
+pcl/filters/voxel_grid.h
 -
 pcl/common/transforms.h
 -
@@ -155,8 +151,16 @@ utility.h
 /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/utility.h
 lio_sam/cloud_info.h
 /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/lio_sam/cloud_info.h
-dynamic_filter.h
-/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/dynamic_filter.h
+voxel_vote_dynamic_filter.h
+/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.h
+
+/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.cpp
+voxel_vote_dynamic_filter.h
+/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.h
+algorithm
+-
+cmath
+-
 
 /opt/ros/noetic/include/geometry_msgs/Point.h
 string
