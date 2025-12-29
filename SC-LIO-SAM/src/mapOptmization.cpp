@@ -250,21 +250,21 @@ public:
 
         // giseop
         // create directory and remove old files;
-        // savePCDDirectory = std::getenv("HOME") + savePCDDirectory; // rather use global path 
-        int unused = system((std::string("exec rm -r ") + savePCDDirectory).c_str());
-        unused = system((std::string("mkdir ") + savePCDDirectory).c_str());
+        // // savePCDDirectory = std::getenv("HOME") + savePCDDirectory; // rather use global path 
+        // int unused = system((std::string("exec rm -r ") + savePCDDirectory).c_str());
+        // unused = system((std::string("mkdir ") + savePCDDirectory).c_str());
 
-        saveSCDDirectory = savePCDDirectory + "SCDs/"; // SCD: scan context descriptor 
-        unused = system((std::string("exec rm -r ") + saveSCDDirectory).c_str());
-        unused = system((std::string("mkdir -p ") + saveSCDDirectory).c_str());
+        // saveSCDDirectory = savePCDDirectory + "SCDs/"; // SCD: scan context descriptor 
+        // unused = system((std::string("exec rm -r ") + saveSCDDirectory).c_str());
+        // unused = system((std::string("mkdir -p ") + saveSCDDirectory).c_str());
 
-        saveNodePCDDirectory = savePCDDirectory + "Scans/";
-        unused = system((std::string("exec rm -r ") + saveNodePCDDirectory).c_str());
-        unused = system((std::string("mkdir -p ") + saveNodePCDDirectory).c_str());
+        // saveNodePCDDirectory = savePCDDirectory + "Scans/";
+        // unused = system((std::string("exec rm -r ") + saveNodePCDDirectory).c_str());
+        // unused = system((std::string("mkdir -p ") + saveNodePCDDirectory).c_str());
 
-        pgSaveStream = std::fstream(savePCDDirectory + "singlesession_posegraph.g2o", std::fstream::out);
-        pgTimeSaveStream = std::fstream(savePCDDirectory + "times.txt", std::fstream::out); pgTimeSaveStream.precision(dbl::max_digits10);
-        // pgVertexSaveStream = std::fstream(savePCDDirectory + "singlesession_vertex.g2o", std::fstream::out);
+        // pgSaveStream = std::fstream(savePCDDirectory + "singlesession_posegraph.g2o", std::fstream::out);
+        // pgTimeSaveStream = std::fstream(savePCDDirectory + "times.txt", std::fstream::out); pgTimeSaveStream.precision(dbl::max_digits10);
+        // // pgVertexSaveStream = std::fstream(savePCDDirectory + "singlesession_vertex.g2o", std::fstream::out);
         // pgEdgeSaveStream = std::fstream(savePCDDirectory + "singlesession_edge.g2o", std::fstream::out);
 
     }
@@ -493,15 +493,15 @@ public:
         // pgVertexSaveStream.close();
         // pgEdgeSaveStream.close();
 
-        const std::string kitti_format_pg_filename {savePCDDirectory + "optimized_poses.txt"};
-        saveOptimizedVerticesKITTIformat(isamCurrentEstimate, kitti_format_pg_filename);
+        // const std::string kitti_format_pg_filename {savePCDDirectory + "optimized_poses.txt"};
+        // saveOptimizedVerticesKITTIformat(isamCurrentEstimate, kitti_format_pg_filename);
 
         // save map 
         cout << "****************************************************" << endl;
         cout << "Saving map to pcd files ..." << endl;
         // save key frame transformations
-        pcl::io::savePCDFileASCII(savePCDDirectory + "trajectory.pcd", *cloudKeyPoses3D);
-        pcl::io::savePCDFileASCII(savePCDDirectory + "transformations.pcd", *cloudKeyPoses6D);
+        // pcl::io::savePCDFileASCII(savePCDDirectory + "trajectory.pcd", *cloudKeyPoses3D);
+        // pcl::io::savePCDFileASCII(savePCDDirectory + "transformations.pcd", *cloudKeyPoses6D);
         // extract global point cloud map        
         pcl::PointCloud<PointType>::Ptr globalCornerCloud(new pcl::PointCloud<PointType>());
         pcl::PointCloud<PointType>::Ptr globalCornerCloudDS(new pcl::PointCloud<PointType>());
@@ -516,17 +516,17 @@ public:
         // down-sample and save corner cloud
         downSizeFilterCorner.setInputCloud(globalCornerCloud);
         downSizeFilterCorner.filter(*globalCornerCloudDS);
-        pcl::io::savePCDFileASCII(savePCDDirectory + "cloudCorner.pcd", *globalCornerCloudDS);
+        // pcl::io::savePCDFileASCII(savePCDDirectory + "cloudCorner.pcd", *globalCornerCloudDS);
         // down-sample and save surf cloud
         downSizeFilterSurf.setInputCloud(globalSurfCloud);
         downSizeFilterSurf.filter(*globalSurfCloudDS);
-        pcl::io::savePCDFileASCII(savePCDDirectory + "cloudSurf.pcd", *globalSurfCloudDS);
+        // pcl::io::savePCDFileASCII(savePCDDirectory + "cloudSurf.pcd", *globalSurfCloudDS);
         // down-sample and save global point cloud map
         *globalMapCloud += *globalCornerCloud;
         *globalMapCloud += *globalSurfCloud;
-        pcl::io::savePCDFileASCII(savePCDDirectory + "cloudGlobal.pcd", *globalMapCloud);
-        cout << "****************************************************" << endl;
-        cout << "Saving map to pcd files completed" << endl;
+        // // pcl::io::savePCDFileASCII(savePCDDirectory + "cloudGlobal.pcd", *globalMapCloud);
+        // cout << "****************************************************" << endl;
+        // cout << "Saving map to pcd files completed" << endl;
     }
 
     void publishGlobalMap()
