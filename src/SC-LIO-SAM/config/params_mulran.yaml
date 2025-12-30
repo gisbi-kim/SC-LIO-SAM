@@ -68,6 +68,11 @@ lio_sam:
     max_range: 60.0          # 40限制太严，Mulran很多动态/遮挡在40m外也会影响SC/ICP
     max_remove_ratio: 0.45   # 允许删更多，但靠“保护机制”防止删爆
 
+  feature:
+    pca_k: 15
+    edge_linearity_th: 0.85
+    surf_curv_th: 0.03
+
 
 
   edgeFeatureMinValidNum: 10

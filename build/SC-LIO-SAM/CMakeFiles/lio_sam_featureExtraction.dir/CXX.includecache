@@ -154,14 +154,6 @@ lio_sam/cloud_info.h
 voxel_vote_dynamic_filter.h
 /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.h
 
-/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.cpp
-voxel_vote_dynamic_filter.h
-/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.h
-algorithm
--
-cmath
--
-
 /opt/ros/noetic/include/geometry_msgs/Point.h
 string
 -
