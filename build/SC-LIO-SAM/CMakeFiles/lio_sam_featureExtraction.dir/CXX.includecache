@@ -153,6 +153,14 @@ lio_sam/cloud_info.h
 /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/lio_sam/cloud_info.h
 voxel_vote_dynamic_filter.h
 /home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/src/voxel_vote_dynamic_filter.h
+pcl/kdtree/kdtree_flann.h
+-
+Eigen/Eigenvalues
+-
+algorithm
+-
+vector
+-
 
 /opt/ros/noetic/include/geometry_msgs/Point.h
 string
