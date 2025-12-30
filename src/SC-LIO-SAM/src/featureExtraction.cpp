@@ -296,7 +296,7 @@ public:
 
 
 
-// 构造当前段的索引列表/
+// 构造当前段的索引列表
 std::vector<int> segIdx;
 segIdx.reserve(ep - sp + 1);
 for (int k = sp; k <= ep; ++k) segIdx.push_back(k);
