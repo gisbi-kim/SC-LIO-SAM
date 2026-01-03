@@ -20,7 +20,14 @@
 
 #include "Scancontext.h"
 
-#include <iomanip>   // 记得加这个头文件
+#include <iomanip>
+#include <algorithm>
+#include <cmath>
+
+// Ground plane constraint (Planar RANSAC)
+#include <pcl/segmentation/sac_segmentation.h>
+#include <pcl/filters/extract_indices.h>
+
 
 
 using namespace gtsam;
@@ -29,7 +36,6 @@ using symbol_shorthand::X; // Pose3 (x,y,z,r,p,y)
 using symbol_shorthand::V; // Vel   (xdot,ydot,zdot)
 using symbol_shorthand::B; // Bias  (ax,ay,az,gx,gy,gz)
 using symbol_shorthand::G; // GPS pose
-
 
 
 void saveOptimizedVerticesKITTIformat(gtsam::Values _estimates, std::string _filename)
@@ -87,42 +93,6 @@ enum class SCInputType {
     MULTI_SCAN_FEAT 
 }; 
 
-
-void saveOptimizedVerticesTUMformat(const gtsam::Values& estimates,
-                                    const pcl::PointCloud<PointTypePose>::Ptr& keyPoses6D,
-                                    const std::string& filename)
-{
-    std::fstream stream(filename.c_str(), std::fstream::out);
-    if (!stream.is_open()) {
-        std::cerr << "[saveOptimizedVerticesTUMformat] Cannot open: " << filename << std::endl;
-        return;
-    }
-
-    // TUM 一般 timestamp 用高精度
-    stream.setf(std::ios::fixed);
-    stream << std::setprecision(9);
-
-    const size_t N = keyPoses6D ? keyPoses6D->size() : 0;
-    for (size_t i = 0; i < N; ++i)
-    {
-        if (!estimates.exists(i)) continue;
-
-        const gtsam::Pose3 pose = estimates.at<gtsam::Pose3>(i);
-        const gtsam::Point3 t = pose.translation();
-        const gtsam::Rot3 R = pose.rotation();
-        const auto q = R.toQuaternion(); // x,y,z,w
-
-        const double ts = keyPoses6D->points[i].time; // ROS time (sec)
-
-        stream << ts << " "
-               << t.x() << " " << t.y() << " " << t.z() << " "
-               << q.x() << " " << q.y() << " " << q.z() << " " << q.w()
-               << "\n";
-    }
-
-    stream.close();
-}
-
 class mapOptimization : public ParamServer
 {
 
@@ -135,6 +105,19 @@ public:
     ISAM2 *isam;
     Values isamCurrentEstimate;
     Eigen::MatrixXd poseCovariance;
+
+    // --- Ground-Z constraint state (filtered) ---
+    bool  groundZInitialized = false;
+    float groundZFiltered = 0.0f;
+    int   groundZMissCount = 0;
+    // --------------------------------------------
+    // --- Ground-Z factor state (backend / pose-graph) ---
+    bool  groundZInitializedBackend = false;
+    float groundZFilteredBackend = 0.0f;
+    int   groundZMissCountBackend = 0;
+    static constexpr int kGroundMissResetBackend = 15; // ~1.5s @10Hz
+    // ----------------------------------------------------
+
 
     ros::Publisher pubLaserCloudSurround;
     ros::Publisher pubLaserOdometryGlobal;
@@ -289,7 +272,7 @@ public:
 
         // giseop
         // create directory and remove old files;
-        // // savePCDDirectory = std::getenv("HOME") + savePCDDirectory; // rather use global path 
+        // savePCDDirectory = std::getenv("HOME") + savePCDDirectory; // rather use global path 
         // int unused = system((std::string("exec rm -r ") + savePCDDirectory).c_str());
         // unused = system((std::string("mkdir ") + savePCDDirectory).c_str());
 
@@ -303,10 +286,59 @@ public:
 
         // pgSaveStream = std::fstream(savePCDDirectory + "singlesession_posegraph.g2o", std::fstream::out);
         // pgTimeSaveStream = std::fstream(savePCDDirectory + "times.txt", std::fstream::out); pgTimeSaveStream.precision(dbl::max_digits10);
-        // // pgVertexSaveStream = std::fstream(savePCDDirectory + "singlesession_vertex.g2o", std::fstream::out);
+        // pgVertexSaveStream = std::fstream(savePCDDirectory + "singlesession_vertex.g2o", std::fstream::out);
         // pgEdgeSaveStream = std::fstream(savePCDDirectory + "singlesession_edge.g2o", std::fstream::out);
 
     }
+
+        // 保存最终轨迹为 TUM 格式：timestamp tx ty tz qx qy qz qw
+    void saveFinalTrajectoryTUM(const std::string& filename = "")
+    {
+        // 计算（或刷新）最终估计
+        try {
+            isamCurrentEstimate = isam->calculateEstimate();
+        } catch (...) {
+            // 如果 calculateEstimate 抛异常，就沿用已有 isamCurrentEstimate
+        }
+
+        // 输出路径：默认放到 savePCDDirectory 下
+        const std::string out =
+            filename.empty() ? (savePCDDirectory + "trajectory_tum.txt") : filename;
+
+        std::ofstream ofs(out.c_str(), std::ios::out);
+        if (!ofs.is_open()) {
+            ROS_ERROR_STREAM("Failed to open TUM trajectory file: " << out);
+            return;
+        }
+
+        ofs.setf(std::ios::fixed);
+        // TUM 常见保留 6~9 位小数；这里时间 6 位、位置/四元数 7 位
+        ofs << std::setprecision(6);
+
+        // 轨迹长度取 keyframe 与 estimate 的较小者，确保对齐
+        const size_t N = std::min<size_t>(cloudKeyPoses6D->size(), isamCurrentEstimate.size());
+
+        for (size_t i = 0; i < N; ++i) {
+            const auto& kf = cloudKeyPoses6D->points[i];           // 含时间戳
+            const gtsam::Pose3& pose = isamCurrentEstimate.at<Pose3>(i);
+
+            const double t = kf.time;                              // 秒
+            const auto& tvec = pose.translation();
+            const auto   q    = pose.rotation().toQuaternion();    // (x,y,z,w)
+
+            ofs << t << " "
+                << std::setprecision(7)
+                << tvec.x() << " " << tvec.y() << " " << tvec.z() << " "
+                << q.x()    << " " << q.y()    << " " << q.z()    << " " << q.w()
+                << "\n";
+
+            ofs << std::setprecision(6); // 复位
+        }
+
+        ofs.close();
+        ROS_INFO_STREAM("Saved TUM trajectory to: " << out);
+    }
+
 
     void allocateMemory()
     {
@@ -506,6 +538,142 @@ public:
         return thisPose6D;
     }
 
+    // -------------------- Ground plane -> z constraint helpers --------------------
+    // Estimate ground plane from the current local map (laserCloudSurfFromMapDS).
+    // If a near-horizontal plane is found, compute the expected ground height at (x,y).
+    // Return true if the estimate is reliable.
+    
+    bool estimateGroundZ(const float x, const float y, const float z_hint,
+                         float &z_ground, float &nz_out,
+                         int &inliers_out, float &inlier_ratio_out, float &rmse_out)
+    {
+        // initialize outputs (for safe logging/gating by caller)
+        inliers_out = 0;
+        inlier_ratio_out = 0.0f;
+        rmse_out = std::numeric_limits<float>::infinity();
+        // Version-1: lowest-percentile candidate selection + RANSAC + confidence gating
+        //  - 先按 XY 半径取邻域点
+        //  - 取 z 最低的若干分位点作为“地面候选”
+        //  - RANSAC 拟合平面，并用内点率/内点数/RMSE/法向与Z轴对齐度做 gating
+        //  - 输出当前位置 (x,y) 处的地面高度 z_ground 以及法向 nz_out
+
+        if (!laserCloudSurfFromMapDS || laserCloudSurfFromMapDS->empty())
+            return false;
+
+        // ---- Tunables (feel free to adjust) ----
+        constexpr float kXYRadius        = 8.0f;   // meters, neighborhood radius
+        constexpr float kLowestQuantile  = 0.20f;  // lowest 20% points by z
+        constexpr int   kMinCandidates   = 400;    // before quantile filtering
+        constexpr int   kMinInliers      = 250;    // after RANSAC
+        constexpr float kMinInlierRatio  = 0.55f;  // inliers / selected candidates
+        constexpr float kRansacDistTh    = 0.12f;  // meters
+        constexpr int   kRansacIters     = 120;
+        constexpr float kMaxRMSE         = 0.08f;  // meters
+        constexpr float kMinAbsNz        = 0.93f;  // |nz| close to 1 => near horizontal plane
+        constexpr float kMaxAbsDiffHint  = 0.35f;  // meters, reject if too far from current z
+        // ---------------------------------------
+
+        const float r2 = kXYRadius * kXYRadius;
+
+        // 1) Collect neighborhood points
+        std::vector<int> idx; idx.reserve(2000);
+        std::vector<float> zs; zs.reserve(2000);
+
+        for (size_t i = 0; i < laserCloudSurfFromMapDS->size(); ++i) {
+            const auto &p = laserCloudSurfFromMapDS->points[i];
+            const float dx = p.x - x;
+            const float dy = p.y - y;
+            if (dx*dx + dy*dy > r2) continue;
+            if (!pcl::isFinite(p)) continue;
+            idx.push_back((int)i);
+            zs.push_back(p.z);
+        }
+
+        if ((int)idx.size() < kMinCandidates)
+            return false;
+
+        // 2) Compute z threshold at lowest quantile
+        std::vector<float> zs_sorted = zs;
+        const int qpos = std::max(0, std::min((int)zs_sorted.size()-1, (int)std::floor(kLowestQuantile * (float)zs_sorted.size())));
+        std::nth_element(zs_sorted.begin(), zs_sorted.begin() + qpos, zs_sorted.end());
+        const float z_th = zs_sorted[qpos];
+
+        // 3) Build candidate cloud from lowest-quantile points
+        pcl::PointCloud<PointType>::Ptr cand(new pcl::PointCloud<PointType>());
+        cand->reserve(idx.size());
+        for (size_t k = 0; k < idx.size(); ++k) {
+            const int i = idx[k];
+            if (laserCloudSurfFromMapDS->points[i].z <= z_th) {
+                cand->push_back(laserCloudSurfFromMapDS->points[i]);
+            }
+        }
+
+        if ((int)cand->size() < kMinInliers) // not enough after filtering
+            return false;
+
+        // 4) RANSAC plane fitting
+        pcl::SACSegmentation<PointType> seg;
+        seg.setOptimizeCoefficients(true);
+        seg.setModelType(pcl::SACMODEL_PLANE);
+        seg.setMethodType(pcl::SAC_RANSAC);
+        seg.setDistanceThreshold(kRansacDistTh);
+        seg.setMaxIterations(kRansacIters);
+        seg.setInputCloud(cand);
+
+        pcl::ModelCoefficients::Ptr coeff(new pcl::ModelCoefficients());
+        pcl::PointIndices::Ptr inliers(new pcl::PointIndices());
+        seg.segment(*inliers, *coeff);
+
+        if (inliers->indices.empty() || coeff->values.size() < 4)
+            return false;
+
+        const int inl = (int)inliers->indices.size();
+        const float ratio = (float)inl / std::max(1.0f, (float)cand->size());
+        if (inl < kMinInliers || ratio < kMinInlierRatio)
+            return false;
+
+        // Plane: a x + b y + c z + d = 0
+        const float a = coeff->values[0];
+        const float b = coeff->values[1];
+        const float c = coeff->values[2];
+        const float d = coeff->values[3];
+
+        const float nrm = std::sqrt(a*a + b*b + c*c);
+        if (nrm < 1e-6f) return false;
+        const float nz = c / nrm;
+        if (std::fabs(nz) < kMinAbsNz) // reject near-vertical planes (walls)
+            return false;
+
+        // 5) RMSE on inliers
+        double sse = 0.0;
+        for (int id : inliers->indices) {
+            const auto &p = cand->points[id];
+            const double dist = (a*p.x + b*p.y + c*p.z + d) / nrm;
+            sse += dist * dist;
+        }
+        const float rmse = (float)std::sqrt(sse / std::max(1, inl));
+        if (rmse > kMaxRMSE)
+            return false;
+
+        // 6) Ground height at (x, y)
+        if (std::fabs(c) < 1e-6f) return false;
+        const float zg = -(d + a*x + b*y) / c;
+
+        // 7) Sanity check w.r.t current z (helps prevent bad pulls at init / drift bursts)
+        if (std::fabs(zg - z_hint) > kMaxAbsDiffHint)
+            return false;
+
+        inliers_out = inl;
+        inlier_ratio_out = ratio;
+        rmse_out = rmse;
+
+        z_ground = zg;
+        nz_out = nz;
+        return true;
+    }
+
+    // -----------------------------------------------------------------------------
+
 
     void visualizeGlobalMapThread()
     {
@@ -532,8 +700,8 @@ public:
         // pgVertexSaveStream.close();
         // pgEdgeSaveStream.close();
 
-        // const std::string kitti_format_pg_filename {savePCDDirectory + "optimized_poses.txt"};
-        // saveOptimizedVerticesKITTIformat(isamCurrentEstimate, kitti_format_pg_filename);
+        const std::string kitti_format_pg_filename {savePCDDirectory + "optimized_poses.txt"};
+        saveOptimizedVerticesKITTIformat(isamCurrentEstimate, kitti_format_pg_filename);
 
         // save map 
         cout << "****************************************************" << endl;
@@ -563,9 +731,9 @@ public:
         // down-sample and save global point cloud map
         *globalMapCloud += *globalCornerCloud;
         *globalMapCloud += *globalSurfCloud;
-        // // pcl::io::savePCDFileASCII(savePCDDirectory + "cloudGlobal.pcd", *globalMapCloud);
-        // cout << "****************************************************" << endl;
-        // cout << "Saving map to pcd files completed" << endl;
+        // pcl::io::savePCDFileASCII(savePCDDirectory + "cloudGlobal.pcd", *globalMapCloud);
+        cout << "****************************************************" << endl;
+        cout << "Saving map to pcd files completed" << endl;
     }
 
     void publishGlobalMap()
@@ -1412,130 +1580,267 @@ public:
         std::fill(laserCloudOriSurfFlag.begin(), laserCloudOriSurfFlag.end(), false);
     }
 
-    bool LMOptimization(int iterCount)
-    {
-        // This optimization is from the original loam_velodyne by Ji Zhang, need to cope with coordinate transformation
-        // lidar <- camera      ---     camera <- lidar
-        // x = z                ---     x = y
-        // y = x                ---     y = z
-        // z = y                ---     z = x
-        // roll = yaw           ---     roll = pitch
-        // pitch = roll         ---     pitch = yaw
-        // yaw = pitch          ---     yaw = roll
+bool LMOptimization(int iterCount)
+{
+    // ------- 只控制 tz 的先验参数，可按需要微调 -------
+    const int   kKFWindow      = 30;   // 参与基线的关键帧数(截尾均值窗口)
+    const float kTrimRatio     = 0.10f;// 截尾比例(各砍掉10%)
+    const float kSigmaZ        = 0.25f;// 基线先验 σ_z  (m)  越小越“硬”
+    const float kSigmaAcc      = 0.60f;// 二阶先验 σ_acc(m) 越小越“硬”
+    const float kDeltaZ        = 0.50f;// Huber δ（基线）
+    const float kDeltaAcc      = 0.60f;// Huber δ（二阶）
+    const float kZStepLimit    = 0.06f;// 每次 LM 的 |Δtz| 限幅(m)
+    // 地面平面约束（更“物理”也更狠）：z 应该贴近局部地图拟合出来的 ground plane
+    const float kSigmaGround   = 0.08f;// ground σ_z (m) 越小越“硬”
+    const float kDeltaGround   = 0.30f;// Huber δ（ground）
+    // --------------------------------------------------
 
+    // lidar -> camera
+    float srx = sin(transformTobeMapped[1]);
+    float crx = cos(transformTobeMapped[1]);
+    float sry = sin(transformTobeMapped[2]);
+    float cry = cos(transformTobeMapped[2]);
+    float srz = sin(transformTobeMapped[0]);
+    float crz = cos(transformTobeMapped[0]);
+
+    const int N = (int)laserCloudOri->size();
+    if (N < 50) return false;
+    if ((int)coeffSel->size() != N) return false;
+
+    cv::Mat A(N, 6, CV_32F, cv::Scalar::all(0));
+    cv::Mat At(6, N, CV_32F, cv::Scalar::all(0));
+    cv::Mat AtA(6, 6, CV_32F, cv::Scalar::all(0));
+    cv::Mat B(N, 1, CV_32F, cv::Scalar::all(0));
+    cv::Mat AtB(6, 1, CV_32F, cv::Scalar::all(0));
+    cv::Mat X(6, 1, CV_32F, cv::Scalar::all(0));
+    cv::Mat P(6, 6, CV_32F, cv::Scalar::all(0));
+
+    PointType po, cf;
+    for (int i = 0; i < N; ++i) {
         // lidar -> camera
-        float srx = sin(transformTobeMapped[1]);
-        float crx = cos(transformTobeMapped[1]);
-        float sry = sin(transformTobeMapped[2]);
-        float cry = cos(transformTobeMapped[2]);
-        float srz = sin(transformTobeMapped[0]);
-        float crz = cos(transformTobeMapped[0]);
+        po.x = laserCloudOri->points[i].y;
+        po.y = laserCloudOri->points[i].z;
+        po.z = laserCloudOri->points[i].x;
+        cf.x = coeffSel->points[i].y;
+        cf.y = coeffSel->points[i].z;
+        cf.z = coeffSel->points[i].x;
+        cf.intensity = coeffSel->points[i].intensity;
 
-        int laserCloudSelNum = laserCloudOri->size();
-        if (laserCloudSelNum < 50) {
-            return false;
-        }
+        float arx = (crx*sry*srz*po.x + crx*crz*sry*po.y - srx*sry*po.z) * cf.x
+                  + (-srx*srz*po.x - crz*srx*po.y - crx*po.z) * cf.y
+                  + (crx*cry*srz*po.x + crx*cry*crz*po.y - cry*srx*po.z) * cf.z;
 
-        cv::Mat matA(laserCloudSelNum, 6, CV_32F, cv::Scalar::all(0));
-        cv::Mat matAt(6, laserCloudSelNum, CV_32F, cv::Scalar::all(0));
-        cv::Mat matAtA(6, 6, CV_32F, cv::Scalar::all(0));
-        cv::Mat matB(laserCloudSelNum, 1, CV_32F, cv::Scalar::all(0));
-        cv::Mat matAtB(6, 1, CV_32F, cv::Scalar::all(0));
-        cv::Mat matX(6, 1, CV_32F, cv::Scalar::all(0));
-        cv::Mat matP(6, 6, CV_32F, cv::Scalar::all(0));
+        float ary = ((cry*srx*srz - crz*sry)*po.x
+                  + (sry*srz + cry*crz*srx)*po.y + crx*cry*po.z) * cf.x
+                  + ((-cry*crz - srx*sry*srz)*po.x
+                  + (cry*srz - crz*srx*sry)*po.y - crx*sry*po.z) * cf.z;
 
-        PointType pointOri, coeff;
+        float arz = ((crz*srx*sry - cry*srz)*po.x + (-cry*crz - srx*sry*srz)*po.y) * cf.x
+                  + (crx*crz*po.x - crx*srz*po.y) * cf.y
+                  + ((sry*srz + cry*crz*srx)*po.x + (crz*sry - cry*srx*srz)*po.y) * cf.z;
 
-        for (int i = 0; i < laserCloudSelNum; i++) {
-            // lidar -> camera
-            pointOri.x = laserCloudOri->points[i].y;
-            pointOri.y = laserCloudOri->points[i].z;
-            pointOri.z = laserCloudOri->points[i].x;
-            // lidar -> camera
-            coeff.x = coeffSel->points[i].y;
-            coeff.y = coeffSel->points[i].z;
-            coeff.z = coeffSel->points[i].x;
-            coeff.intensity = coeffSel->points[i].intensity;
-            // in camera
-            float arx = (crx*sry*srz*pointOri.x + crx*crz*sry*pointOri.y - srx*sry*pointOri.z) * coeff.x
-                      + (-srx*srz*pointOri.x - crz*srx*pointOri.y - crx*pointOri.z) * coeff.y
-                      + (crx*cry*srz*pointOri.x + crx*cry*crz*pointOri.y - cry*srx*pointOri.z) * coeff.z;
-
-            float ary = ((cry*srx*srz - crz*sry)*pointOri.x 
-                      + (sry*srz + cry*crz*srx)*pointOri.y + crx*cry*pointOri.z) * coeff.x
-                      + ((-cry*crz - srx*sry*srz)*pointOri.x 
-                      + (cry*srz - crz*srx*sry)*pointOri.y - crx*sry*pointOri.z) * coeff.z;
-
-            float arz = ((crz*srx*sry - cry*srz)*pointOri.x + (-cry*crz-srx*sry*srz)*pointOri.y)*coeff.x
-                      + (crx*crz*pointOri.x - crx*srz*pointOri.y) * coeff.y
-                      + ((sry*srz + cry*crz*srx)*pointOri.x + (crz*sry-cry*srx*srz)*pointOri.y)*coeff.z;
-            // lidar -> camera
-            matA.at<float>(i, 0) = arz;
-            matA.at<float>(i, 1) = arx;
-            matA.at<float>(i, 2) = ary;
-            matA.at<float>(i, 3) = coeff.z;
-            matA.at<float>(i, 4) = coeff.x;
-            matA.at<float>(i, 5) = coeff.y;
-            matB.at<float>(i, 0) = -coeff.intensity;
-        }
-
-        cv::transpose(matA, matAt);
-        matAtA = matAt * matA;
-        matAtB = matAt * matB;
-        cv::solve(matAtA, matAtB, matX, cv::DECOMP_QR);
-
-        if (iterCount == 0) {
-
-            cv::Mat matE(1, 6, CV_32F, cv::Scalar::all(0));
-            cv::Mat matV(6, 6, CV_32F, cv::Scalar::all(0));
-            cv::Mat matV2(6, 6, CV_32F, cv::Scalar::all(0));
-
-            cv::eigen(matAtA, matE, matV);
-            matV.copyTo(matV2);
-
-            isDegenerate = false;
-            float eignThre[6] = {100, 100, 100, 100, 100, 100};
-            for (int i = 5; i >= 0; i--) {
-                if (matE.at<float>(0, i) < eignThre[i]) {
-                    for (int j = 0; j < 6; j++) {
-                        matV2.at<float>(i, j) = 0;
-                    }
-                    isDegenerate = true;
-                } else {
-                    break;
-                }
-            }
-            matP = matV.inv() * matV2;
-        }
-
-        if (isDegenerate)
-        {
-            cv::Mat matX2(6, 1, CV_32F, cv::Scalar::all(0));
-            matX.copyTo(matX2);
-            matX = matP * matX2;
-        }
-
-        transformTobeMapped[0] += matX.at<float>(0, 0);
-        transformTobeMapped[1] += matX.at<float>(1, 0);
-        transformTobeMapped[2] += matX.at<float>(2, 0);
-        transformTobeMapped[3] += matX.at<float>(3, 0);
-        transformTobeMapped[4] += matX.at<float>(4, 0);
-        transformTobeMapped[5] += matX.at<float>(5, 0);
-
-        float deltaR = sqrt(
-                            pow(pcl::rad2deg(matX.at<float>(0, 0)), 2) +
-                            pow(pcl::rad2deg(matX.at<float>(1, 0)), 2) +
-                            pow(pcl::rad2deg(matX.at<float>(2, 0)), 2));
-        float deltaT = sqrt(
-                            pow(matX.at<float>(3, 0) * 100, 2) +
-                            pow(matX.at<float>(4, 0) * 100, 2) +
-                            pow(matX.at<float>(5, 0) * 100, 2));
-
-        if (deltaR < 0.05 && deltaT < 0.05) {
-            return true; // converged
-        }
-        return false; // keep optimizing
+        A.at<float>(i,0)=arz;  A.at<float>(i,1)=arx;  A.at<float>(i,2)=ary;
+        A.at<float>(i,3)=cf.z; A.at<float>(i,4)=cf.x; A.at<float>(i,5)=cf.y;
+        B.at<float>(i,0) = -cf.intensity;
     }
+
+    // ========== 计算“平滑 z 基线” & 二阶参考 ==========
+    auto huber_w = [](float r, float delta)->float {
+        float a = std::fabs(r);
+        return (a <= delta) ? 1.f : (delta / a);
+    };
+
+    const float tx_now = transformTobeMapped[3];
+    const float ty_now = transformTobeMapped[4];
+    const float tz_now = transformTobeMapped[5];
+
+// 1) 尝试从局部地图 surf 点拟合地面平面，得到当前位置的 ground z（raw）
+float z_ground_raw = tz_now;
+float nz_ground = 1.0f;
+int   ground_inliers = 0;
+float ground_ratio   = 0.0f;
+float ground_rmse    = std::numeric_limits<float>::infinity();
+bool has_ground_raw = estimateGroundZ(tx_now, ty_now, tz_now, z_ground_raw, nz_ground,
+                                      ground_inliers, ground_ratio, ground_rmse);
+
+// 2) ground-z 稳定化（10Hz 推荐）：低通 + 限跳 + 失效计数
+//    只有在 ground 估计“连续且平滑”时才用来强约束 tz，避免偶发误检把 z 拉飞
+constexpr float kGroundAlpha      = 0.15f; // EMA (10Hz)
+constexpr float kGroundJumpLimit  = 0.08f; // m per frame (10Hz)
+constexpr int   kGroundMissReset  = 15;    // ~1.5s 没有 ground 就重置滤波
+
+bool has_ground = false;
+float z_ground = tz_now;
+
+if (has_ground_raw) {
+    groundZMissCount = 0;
+
+    if (!groundZInitialized) {
+        groundZFiltered = z_ground_raw;
+        groundZInitialized = true;
+    } else {
+        // 限制 raw 的瞬时跳变（先限幅再低通）
+        float dz = z_ground_raw - groundZFiltered;
+        if (dz >  kGroundJumpLimit) dz =  kGroundJumpLimit;
+        if (dz < -kGroundJumpLimit) dz = -kGroundJumpLimit;
+        const float z_limited = groundZFiltered + dz;
+
+        // EMA
+        groundZFiltered = (1.0f - kGroundAlpha) * groundZFiltered + kGroundAlpha * z_limited;
+    }
+
+    z_ground = groundZFiltered;
+
+    // 额外门控：如果 ground 与当前 tz 差得太多，通常是误检/初始化阶段，先不用
+    if (std::fabs(tz_now - z_ground) <= 0.25f) {
+        has_ground = true;
+    }
+} else {
+    groundZMissCount++;
+    if (groundZMissCount > kGroundMissReset) {
+        groundZInitialized = false; // 长时间没有 ground，重新初始化滤波
+    }
+}
+
+    // 平滑基线：最近 kKFWindow 个关键帧 z 的截尾均值
+    float z_base = tz_now; // 兜底
+    int KF = (int)cloudKeyPoses6D->size();
+    if (KF >= 5) {
+        int take = std::min(kKFWindow, KF);
+        std::vector<float> zs; zs.reserve(take);
+        for (int i = KF - take; i < KF; ++i) zs.push_back(cloudKeyPoses6D->points[i].z);
+        std::sort(zs.begin(), zs.end());
+        int cut = int(zs.size() * kTrimRatio);
+        cut = std::min(std::max(cut, 0), (int)zs.size()/2);
+        float sum = 0.f; int cnt = 0;
+        for (int i = cut; i < (int)zs.size()-cut; ++i) { sum += zs[i]; ++cnt; }
+        if (cnt > 0) z_base = sum / cnt;
+    }
+
+    // 二阶参考：z_{k-1}, z_{k-2}（若不足则退化为当前）
+    float z_km1 = tz_now, z_km2 = tz_now;
+    if (KF >= 2) z_km1 = cloudKeyPoses6D->points[KF-1].z;
+    if (KF >= 3) z_km2 = cloudKeyPoses6D->points[KF-2].z;
+    float z_acc_ref = 2.f * z_km1 - z_km2; // 常速外推
+
+    // ========== 把“伪观测”行加入 A/B（只影响 tz） ==========
+    {
+        // 计算权重（Huber）
+        // 优先用 ground plane 作为基线（更符合逻辑）；若 ground 不可用则退化为历史截尾均值基线。
+// 自适应：residual 越小 => ground 约束越硬；residual 大 => 变软或禁用（防误检/初始化拉飞）
+float z_ref_base = z_base;
+float sigma_base = kSigmaZ;
+float delta_base = kDeltaZ;
+
+if (has_ground) {
+    const float r_abs = std::fabs(tz_now - z_ground);
+
+    // 10Hz 经验分段：小残差强约束；大残差保守（甚至禁用）
+    if (r_abs < 0.10f) {
+        z_ref_base = z_ground;
+        sigma_base = 0.06f;   // 很硬
+        delta_base = 0.25f;
+    } else if (r_abs < 0.18f) {
+        z_ref_base = z_ground;
+        sigma_base = 0.08f;
+        delta_base = 0.30f;
+    } else if (r_abs < 0.25f) {
+        z_ref_base = z_ground;
+        sigma_base = 0.12f;   // 变软一点
+        delta_base = 0.35f;
+    } else {
+        // r_abs 太大：认为 ground 不可信，退化为历史基线
+        z_ref_base = z_base;
+        sigma_base = kSigmaZ;
+        delta_base = kDeltaZ;
+    }
+}
+
+        float r_base = tz_now - z_ref_base;
+        float w_base = huber_w(r_base, delta_base);
+        float sw_base = (1.0f / std::max(1e-6f, sigma_base)) * std::sqrt(w_base);
+
+        float r_acc  = tz_now - z_acc_ref;
+        float w_acc  = huber_w(r_acc, kDeltaAcc);
+        float sw_acc = (1.0f / std::max(1e-6f, kSigmaAcc)) * std::sqrt(w_acc);
+
+        // 扩容并追加两行（base + acc）
+        cv::Mat A2(A.rows + 2, 6, CV_32F);
+        cv::Mat B2(B.rows + 2, 1, CV_32F);
+        A.copyTo(A2.rowRange(0, A.rows));
+        B.copyTo(B2.rowRange(0, B.rows));
+        A2.row(A.rows).setTo(0);
+        A2.at<float>(A.rows, 5) = sw_base;     // d(tz - z_base)/d tz
+        B2.at<float>(B.rows, 0) = -sw_base * r_base;
+
+        A2.row(A.rows+1).setTo(0);
+        A2.at<float>(A.rows+1, 5) = sw_acc;    // d(tz - z_acc_ref)/d tz
+        B2.at<float>(B.rows+1, 0) = -sw_acc * r_acc;
+
+        A = A2;  B = B2;
+    }
+    // ===================================================
+
+    // OpenCV 防御：任何一步出现空矩阵都直接退出，避免 "checkOperandsExist" 崩溃
+    if (A.empty() || B.empty() || A.rows <= 0 || A.cols != 6 || B.rows != A.rows)
+        return false;
+
+    cv::transpose(A, At);
+    if (At.empty()) return false;
+    AtA = At * A;
+    AtB = At * B;
+    if (AtA.empty() || AtB.empty()) return false;
+    if (!cv::solve(AtA, AtB, X, cv::DECOMP_QR) || X.empty())
+        return false;
+
+    if (iterCount == 0) {
+        cv::Mat E(1, 6, CV_32F, cv::Scalar::all(0));
+        cv::Mat V(6, 6, CV_32F, cv::Scalar::all(0));
+        cv::Mat V2(6, 6, CV_32F, cv::Scalar::all(0));
+        cv::eigen(AtA, E, V);
+        V.copyTo(V2);
+
+        isDegenerate = false;
+        float thr[6] = {100,100,100,100,100,100};
+        for (int i = 5; i >= 0; --i) {
+            if (E.at<float>(0,i) < thr[i]) {
+                for (int j = 0; j < 6; ++j) V2.at<float>(i,j) = 0;
+                isDegenerate = true;
+            } else break;
+        }
+        P = V.inv() * V2;
+    }
+
+    if (isDegenerate) {
+        cv::Mat X2(6,1,CV_32F, cv::Scalar::all(0));
+        X.copyTo(X2);
+        X = P * X2;
+    }
+
+    // 仅对 tz 的步长做一个很小的限幅，防尖峰
+    {
+        float dz = X.at<float>(5,0);
+        if (dz >  kZStepLimit) dz =  kZStepLimit;
+        if (dz < -kZStepLimit) dz = -kZStepLimit;
+        X.at<float>(5,0) = dz;
+    }
+
+    // 应用更新
+    for (int i = 0; i < 6; ++i)
+        transformTobeMapped[i] += X.at<float>(i,0);
+
+    float dR = std::sqrt(
+        std::pow(pcl::rad2deg(X.at<float>(0,0)),2.f) +
+        std::pow(pcl::rad2deg(X.at<float>(1,0)),2.f) +
+        std::pow(pcl::rad2deg(X.at<float>(2,0)),2.f));
+    float dT = std::sqrt(
+        std::pow(X.at<float>(3,0)*100.f,2.f) +
+        std::pow(X.at<float>(4,0)*100.f,2.f) +
+        std::pow(X.at<float>(5,0)*100.f,2.f));
+
+    return (dR < 0.05f && dT < 0.05f);
+}
+
 
     void scan2MapOptimization()
     {
@@ -1733,7 +2038,100 @@ public:
         }
     }
 
-    void addLoopFactor()
+    
+    // -----------------------------------------------------------------------------
+    // Ground height factor (backend): add a unary prior that only constrains translation-z
+    // using a robust noise model.  This is typically more stable than pulling tz hard
+    // inside scan-to-map, especially after loop closures.
+    void addGroundFactor()
+    {
+        // need some map first
+        if (cloudKeyPoses3D->points.empty())
+            return;
+
+        // Do not add too early (system still settling)
+        if (pointDistance(cloudKeyPoses3D->front(), cloudKeyPoses3D->back()) < 5.0)
+            return;
+
+        // The node index that addOdomFactor() just created (not yet pushed into cloudKeyPoses3D)
+        const size_t node_idx = cloudKeyPoses3D->size();
+
+        const float x_now  = transformTobeMapped[3];
+        const float y_now  = transformTobeMapped[4];
+        const float z_now  = transformTobeMapped[5];
+
+        // 1) raw ground estimate
+        float z_ground_raw = z_now;
+        float nz_ground = 1.0f;
+        int   inl = 0;
+        float ratio = 0.0f;
+        float rmse = std::numeric_limits<float>::infinity();
+
+        bool ok_raw = estimateGroundZ(x_now, y_now, z_now, z_ground_raw, nz_ground, inl, ratio, rmse);
+
+        // 2) confidence gating (extra safety)
+        //    Note: estimateGroundZ already gates internally; here we add a second layer and also
+        //    protect against occasional bursts.
+        const bool ok_quality =
+            ok_raw &&
+            (inl   >= 250) &&
+            (ratio >= 0.55f) &&
+            (rmse  <= 0.08f) &&
+            (std::fabs(nz_ground) >= 0.93f);
+
+        if (!ok_quality) {
+            groundZMissCountBackend++;
+            if (groundZMissCountBackend > kGroundMissResetBackend) {
+                groundZInitializedBackend = false;
+            }
+            return;
+        }
+
+        // 3) filter (10Hz): EMA + per-step jump limit
+        constexpr float kAlpha = 0.15f;        // 10Hz
+        constexpr float kJump  = 0.08f;        // m / frame
+        if (!groundZInitializedBackend) {
+            groundZFilteredBackend = z_ground_raw;
+            groundZInitializedBackend = true;
+            groundZMissCountBackend = 0;
+        } else {
+            float dz = z_ground_raw - groundZFilteredBackend;
+            if (dz >  kJump) dz =  kJump;
+            if (dz < -kJump) dz = -kJump;
+            const float z_limited = groundZFilteredBackend + dz;
+            groundZFilteredBackend = (1.0f - kAlpha) * groundZFilteredBackend + kAlpha * z_limited;
+            groundZMissCountBackend = 0;
+        }
+
+        const float z_ref = groundZFilteredBackend;
+        const float r = z_now - z_ref;
+
+        // 4) residual gating + adaptive sigma (hard when close, soft when farther)
+        float sigma_z = 0.0f;
+        const float ar = std::fabs(r);
+        if      (ar < 0.10f) sigma_z = 0.06f;
+        else if (ar < 0.18f) sigma_z = 0.08f;
+        else if (ar < 0.25f) sigma_z = 0.12f;
+        else                 return; // too risky: fall back to graph-only
+
+        // 5) build a Pose3 prior mean: keep current pose, but replace z with z_ref.
+        Pose3 meanPose = trans2gtsamPose(transformTobeMapped);
+        Point3 t = meanPose.translation();
+        meanPose = Pose3(meanPose.rotation(), Point3(t.x(), t.y(), (double)z_ref));
+
+        // 6) Only constrain translation-z (other dims have huge sigma)
+        Vector6 sigmas;
+        sigmas << 1e6, 1e6, 1e6, 1e6, 1e6, sigma_z;
+        auto base = noiseModel::Diagonal::Sigmas(sigmas);
+
+        // robust kernel (Cauchy) to further reduce impact of rare bad estimates
+        SharedNoiseModel robust = noiseModel::Robust::Create(
+            noiseModel::mEstimator::Cauchy::Create(1.0), base);
+
+        gtSAMgraph.add(PriorFactor<Pose3>(node_idx, meanPose, robust));
+    }
+
+void addLoopFactor()
     {
         if (loopIndexQueue.empty())
             return;
@@ -1766,10 +2164,13 @@ public:
         addOdomFactor();
 
         // gps factor
-        addGPSFactor();
+        // addGPSFactor();
 
         // loop factor
         addLoopFactor(); // radius search loop factor (I changed the orignal func name addLoopFactor to addLoopFactor)
+
+        // ground height factor (backend)
+        addGroundFactor();
 
         // update iSAM
         isam->update(gtSAMgraph, initialEstimate);
@@ -1777,6 +2178,11 @@ public:
 
         if (aLoopIsClosed == true)
         {
+            isam->update();
+            isam->update();
+            isam->update();
+            isam->update();
+            isam->update();
             isam->update();
             isam->update();
             isam->update();
@@ -1872,7 +2278,7 @@ public:
             *thisKeyFrameCloud += *thisCornerKeyFrame;
             *thisKeyFrameCloud += *thisSurfKeyFrame;
         }
-        pcl::io::savePCDFileBinary(saveNodePCDDirectory + curr_scd_node_idx + ".pcd", *thisKeyFrameCloud);
+        // pcl::io::savePCDFileBinary(saveNodePCDDirectory + curr_scd_node_idx + ".pcd", *thisKeyFrameCloud);
         pgTimeSaveStream << laserCloudRawTime << std::endl;
 
         // save path for visualization
@@ -2034,22 +2440,6 @@ public:
             pubPath.publish(globalPath);
         }
     }
-
-        void saveTUMTrajectory(const std::string& filename)
-    {
-        std::lock_guard<std::mutex> lock(mtx);
-
-        if (!isam) {
-            std::cerr << "[TUM] isam is null\n";
-            return;
-        }
-
-        // 确保拿到最后一次估计
-        isamCurrentEstimate = isam->calculateEstimate();
-
-        saveOptimizedVerticesTUMformat(isamCurrentEstimate, cloudKeyPoses6D, filename);
-        std::cout << "[TUM] Saved: " << filename << std::endl;
-    }
 };
 
 
@@ -2069,10 +2459,8 @@ int main(int argc, char** argv)
     loopthread.join();
     visualizeMapThread.join();
 
-    // === 程序退出前保存 TUM ===
-    // 你可以按自己工程的目录拼路径，比如 savePCDDirectory
-    const std::string tum_file = "/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/result/trajectory_tum.txt";
-    MO.saveTUMTrajectory(tum_file);
+    // ★ Ctrl-C 后保存 TUM 轨迹（默认存到 savePCDDirectory/trajectory_tum.txt）
+    MO.saveFinalTrajectoryTUM("/home/wqf/DEMO-LIO-SAM/src/SC-LIO-SAM/result/trajectory_tum.txt");
 
     return 0;
 }

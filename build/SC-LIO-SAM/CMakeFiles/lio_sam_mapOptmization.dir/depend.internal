@@ -1019,9 +1019,11 @@ SC-LIO-SAM/CMakeFiles/lio_sam_mapOptmization.dir/src/mapOptmization.cpp.o
  /usr/include/pcl-1.10/pcl/exceptions.h
  /usr/include/pcl-1.10/pcl/filters/boost.h
  /usr/include/pcl-1.10/pcl/filters/crop_box.h
+ /usr/include/pcl-1.10/pcl/filters/extract_indices.h
  /usr/include/pcl-1.10/pcl/filters/filter.h
  /usr/include/pcl-1.10/pcl/filters/filter_indices.h
  /usr/include/pcl-1.10/pcl/filters/impl/crop_box.hpp
+ /usr/include/pcl-1.10/pcl/filters/impl/extract_indices.hpp
  /usr/include/pcl-1.10/pcl/filters/impl/filter.hpp
  /usr/include/pcl-1.10/pcl/filters/impl/filter_indices.hpp
  /usr/include/pcl-1.10/pcl/filters/impl/voxel_grid.hpp
@@ -1076,14 +1078,57 @@ SC-LIO-SAM/CMakeFiles/lio_sam_mapOptmization.dir/src/mapOptmization.cpp.o
  /usr/include/pcl-1.10/pcl/registration/warp_point_rigid.h
  /usr/include/pcl-1.10/pcl/sample_consensus/boost.h
  /usr/include/pcl-1.10/pcl/sample_consensus/eigen.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/lmeds.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/mlesac.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/msac.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/prosac.hpp
  /usr/include/pcl-1.10/pcl/sample_consensus/impl/ransac.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/rmsac.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/rransac.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_circle.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_circle3d.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_cone.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_cylinder.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_line.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_normal_parallel_plane.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_normal_plane.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_normal_sphere.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_parallel_line.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_parallel_plane.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_perpendicular_plane.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_plane.hpp
  /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_registration.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_sphere.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/impl/sac_model_stick.hpp
+ /usr/include/pcl-1.10/pcl/sample_consensus/lmeds.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/method_types.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/mlesac.h
  /usr/include/pcl-1.10/pcl/sample_consensus/model_types.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/msac.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/prosac.h
  /usr/include/pcl-1.10/pcl/sample_consensus/ransac.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/rmsac.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/rransac.h
  /usr/include/pcl-1.10/pcl/sample_consensus/sac.h
  /usr/include/pcl-1.10/pcl/sample_consensus/sac_model.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_circle.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_circle3d.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_cone.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_cylinder.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_line.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_normal_parallel_plane.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_normal_plane.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_normal_sphere.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_parallel_line.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_parallel_plane.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_perpendicular_plane.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_plane.h
  /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_registration.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_sphere.h
+ /usr/include/pcl-1.10/pcl/sample_consensus/sac_model_stick.h
  /usr/include/pcl-1.10/pcl/search/impl/kdtree.hpp
  /usr/include/pcl-1.10/pcl/search/impl/search.hpp
  /usr/include/pcl-1.10/pcl/search/kdtree.h
  /usr/include/pcl-1.10/pcl/search/search.h
+ /usr/include/pcl-1.10/pcl/segmentation/impl/sac_segmentation.hpp
+ /usr/include/pcl-1.10/pcl/segmentation/sac_segmentation.h

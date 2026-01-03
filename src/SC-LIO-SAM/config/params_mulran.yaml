@@ -74,6 +74,48 @@ lio_sam:
     surf_curv_th: 0.03
 
 
+  # LMOptimization() 里控制 tz 的先验/平滑相关参数
+  lm_z:
+    kf_window: 30
+    trim_ratio: 0.10
+
+    sigma_z: 0.25
+    sigma_acc: 0.60
+    delta_z: 0.50
+    delta_acc: 0.60
+    z_step_limit: 0.06
+
+    # ground 滤波（LMOptimization 内部用的那套）
+    ground_alpha: 0.15
+    ground_jump_limit: 0.08
+    ground_miss_reset: 15
+    ground_use_gate_abs: 0.25   # fabs(tz_now - z_ground) <= 0.25 才启用 ground
+
+    # ground 自适应分段阈值（LMOptimization 内部那段 if/else）
+    ground_resid_th0: 0.10
+    ground_resid_th1: 0.18
+    ground_resid_th2: 0.25
+
+    ground_sigma0: 0.06
+    ground_sigma1: 0.08
+    ground_sigma2: 0.12
+
+    ground_delta0: 0.25
+    ground_delta1: 0.30
+    ground_delta2: 0.35
+
+  # estimateGroundZ() 里 RANSAC 拟地面参数
+  ground_est:
+    xy_radius: 8.0
+    lowest_quantile: 0.20
+    min_candidates: 400
+    min_inliers: 250
+    min_inlier_ratio: 0.55
+    ransac_dist_th: 0.12
+    ransac_iters: 120
+    max_rmse: 0.08
+    min_abs_nz: 0.93
+    max_abs_diff_hint: 0.35
 
   edgeFeatureMinValidNum: 10
   surfFeatureMinValidNum: 100
