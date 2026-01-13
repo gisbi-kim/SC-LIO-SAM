@@ -6,7 +6,7 @@ version 2021-06-24
   - LiDAR-inertial SLAM: Scan Context + LIO-SAM
 - This repository is an example use-case of [Scan Context](https://github.com/gisbi-kim/scancontext_tro), which is a fast and robust LiDAR place recognition method.
 - For more details for each algorithm please refer to <br>
-  Scan Context [https://github.com/irapkaist/scancontext](https://github.com/gisbi-kim/scancontext_tro) <br>
+  Scan Context [https://github.com/gisbi-kim/scancontext](https://github.com/gisbi-kim/scancontext_tro) <br>
   LIO-SAM https://github.com/TixiaoShan/LIO-SAM <br>
 - You can also use the LiDAR-only versions of this project: [SC-LeGO-LOAM](https://github.com/gisbi-kim/SC-LeGO-LOAM) and [SC-A-LOAM](https://github.com/gisbi-kim/SC-A-LOAM).
 
